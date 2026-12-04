@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import type { Participant } from "./types.ts";
 
+const ROOMS = ["salle-1", "salle-2", "salle-3"];
 const participants = new Map<string, Participant>();
 
 const app = express();
@@ -33,6 +34,37 @@ io.on("connection", (socket) => {
   const pseudo = socket.data.pseudo;
   participants.set(pseudo, { pseudo, room: null });
   console.log(`Connecté : ${pseudo}`);
+
+  socket.on("room:join", (room, ack) => {
+    if (!ROOMS.includes(room)) {
+      return ack({
+        ok: false,
+        reason: "Salle inconnue"
+      });
+    }
+
+    const participant = participants.get(pseudo);
+    if (!participant) {
+      return ack({
+        ok: false,
+        reason: "Participant inconnu"
+      });
+    }
+
+    if (participant.room === room) {
+      return ack({
+        ok: true
+      })
+    }
+
+    if (participant.room !== null) {
+      socket.leave(participant.room);
+    }
+    socket.join(room);
+    participant.room = room;
+    ack({ok: true});
+  })
+
 
   socket.on("disconnect", () => {
     participants.delete(pseudo);

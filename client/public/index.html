@@ -11,6 +11,13 @@
         <button>Se connecter</button>
     </form>
     <p id="status"></p>
+
+    <div id="rooms" hidden>
+        <p>Salle actuelle : <strong id="current-room">aucune</strong></p>
+        <button data-room="salle-1">Salle 1</button>
+        <button data-room="salle-2">Salle 2</button>
+        <button data-room="salle-3">Salle 3</button>
+    </div>
 </body>
 
 <script src="http://localhost:3001/socket.io/socket.io.js"></script>
@@ -28,7 +35,21 @@
 
         socket.on("connect", () => {
             status.textContent = `Connecté en tant que ${input.value}`;
+            document.querySelector("#rooms").hidden = false;
         });
     });
+
+    for (const btn of document.querySelectorAll("#rooms button")) {
+        btn.addEventListener("click", () => {
+            socket.emit("room:join", btn.dataset.room, (res) => {
+                if (res.ok) {
+                    document.querySelector("#current-room").textContent = btn.dataset.room;
+                    error.textContent = "";
+                } else {
+                    error.textContent = res.reason;
+                }
+            });
+        });
+    }
 </script>
 </html>
