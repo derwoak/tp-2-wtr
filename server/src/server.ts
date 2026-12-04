@@ -6,6 +6,7 @@ import type { Participant } from "./types.ts";
 
 const ROOMS = ["salle-1", "salle-2", "salle-3"];
 const participants = new Map<string, Participant>();
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN ?? "";
 
 const app = express();
 app.use(cors());
@@ -29,6 +30,24 @@ function roomParticipants(room: string){
 function broadcastParticipants(room: string) {
   io.to(room).emit("room:participants", roomParticipants(room))
 }
+
+const admin = io.of("/admin");
+admin.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+
+  if (ADMIN_TOKEN === "" || token !== ADMIN_TOKEN) {
+    return next(new Error("Token invalide"));
+  }
+  next();
+})
+
+admin.on("connection", (socket) => {
+  console.log(`Admin connecté : ${socket.id}`);
+
+  socket.on("disconnecte", () => {
+    console.log(`Admin déconnecté : ${socket.id}`);
+  });
+});
 
 io.use((socket, next) => {
   const handshake = socket.handshake.auth.pseudo;

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TP 2 - Admin</title>
+</head>
+<body>
+    <h1>Espace admin</h1>
+
+    <form id="login">
+        <input id="token" type="password" placeholder="Token animateur" autofocus>
+        <button>Se connecter</button>
+    </form>
+    <p id="status"></p>
+</body>
+
+<script src="http://localhost:3001/socket.io/socket.io.js"></script>
+<script>
+    const form = document.querySelector("#login");
+    const input = document.querySelector("#token");
+    const status = document.querySelector("#status");
+    let socket = null;
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (socket) socket.disconnect();
+
+        socket = io("http://localhost:3001/admin", {
+            auth: {
+                token: input.value
+            }
+        });
+
+        socket.on("connect", () => {
+            status.textContent = "Connecté en tant qu'animateur";
+        });
+    });
+</script>
+</html>
