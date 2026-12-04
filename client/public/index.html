@@ -18,6 +18,9 @@
         <button data-room="salle-2">Salle 2</button>
         <button data-room="salle-3">Salle 3</button>
     </div>
+
+    <h3>Participants</h3>
+    <ul id="participants"></ul>
 </body>
 
 <script src="http://localhost:3001/socket.io/socket.io.js"></script>
@@ -36,6 +39,15 @@
         socket.on("connect", () => {
             status.textContent = `Connecté en tant que ${input.value}`;
             document.querySelector("#rooms").hidden = false;
+        });
+        socket.on("room:participants", (pseudos) => {
+            const ul = document.querySelector("#participants");
+            ul.innerHTML = "";
+            for (const p of pseudos) {
+                const li = document.createElement("li");
+                li.textContent = p;
+                ul.appendChild(li);
+            }
         });
     });
 

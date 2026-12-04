@@ -15,6 +15,21 @@ const io = new Server(httpServer, {
   cors: { origin: "*" }
 });
 
+function roomParticipants(room: string){
+  const pseudos = [];
+
+  for (const participant of participants.values()) {
+    if (participant.room === room) {
+      pseudos.push(participant.pseudo);
+    }
+  }
+  return pseudos;
+}
+
+function broadcastParticipants(room: string) {
+  io.to(room).emit("room:participants", roomParticipants(room))
+}
+
 io.use((socket, next) => {
   const handshake = socket.handshake.auth.pseudo;
   const pseudo = handshake.trim();
@@ -57,17 +72,27 @@ io.on("connection", (socket) => {
       })
     }
 
-    if (participant.room !== null) {
-      socket.leave(participant.room);
+    const previousRoom = participant.room;
+    if (previousRoom !== null) {
+      socket.leave(previousRoom);
     }
     socket.join(room);
     participant.room = room;
+
+    broadcastParticipants(room);
+    if (previousRoom !== null) {
+      broadcastParticipants(previousRoom);
+    }
+
     ack({ok: true});
   })
 
-
   socket.on("disconnect", () => {
+    const room = participants.get(pseudo)?.room ?? null;
     participants.delete(pseudo);
+    if (room !== null) {
+      broadcastParticipants(room)
+    }
     console.log(`Déconnecté : ${pseudo}`);
   })
 });
