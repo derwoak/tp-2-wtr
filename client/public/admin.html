@@ -13,6 +13,19 @@
         <button>Se connecter</button>
     </form>
     <p id="status"></p>
+
+    <form id="poll-form" hidden>
+        <h3>Ouvrir un sondage</h3>
+        <select id="room">
+            <option>salle-1</option>
+            <option>salle-2</option>
+            <option>salle-3</option>
+        </select>
+        <input id="question" placeholder="Question">
+        <textarea id="choices" placeholder="Un choix par ligne (2 à 4)"></textarea>
+        <button>Ouvrir</button>
+    </form>
+    <p id="poll-msg"></p>
 </body>
 
 <script src="http://localhost:3001/socket.io/socket.io.js"></script>
@@ -20,6 +33,8 @@
     const form = document.querySelector("#login");
     const input = document.querySelector("#token");
     const status = document.querySelector("#status");
+    const pollForm = document.querySelector("#poll-form");
+    const pollMsg = document.querySelector("#poll-msg");
     let socket = null;
 
     form.addEventListener("submit", (e) => {
@@ -34,6 +49,23 @@
 
         socket.on("connect", () => {
             status.textContent = "Connecté en tant qu'animateur";
+
+            pollForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const choices = document.querySelector("#choices").value
+                    .split("\n")
+                    .filter((line) => line.trim() !== "");
+
+                socket.emit("poll:open", {
+                    room: document.querySelector("#room").value,
+                    question: document.querySelector("#question").value,
+                    choices,
+                }, (res) => {
+                    pollMsg.textContent = res.ok
+                        ? `Sondage #${res.poll.id} ouvert dans ${res.poll.room}`
+                        : `Refusé : ${res.reason}`;
+                });
+            });
         });
     });
 </script>
